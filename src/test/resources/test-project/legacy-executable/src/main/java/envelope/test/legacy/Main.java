@@ -14,5 +14,16 @@ public class Main {
         try(InputStream is = url.openStream()) {
             builder.parse(is);
         }
+        // regression test: the classloader must stay usable after main returns
+        Thread lateLoader = new Thread(() -> {
+            try {
+                Thread.sleep(300);
+                Class.forName("envelope.test.legacy.Late", true, Thread.currentThread().getContextClassLoader());
+            } catch (Throwable e) {
+                e.printStackTrace();
+                System.exit(1);
+            }
+        }, "late-loader");
+        lateLoader.start();
     }
 }
