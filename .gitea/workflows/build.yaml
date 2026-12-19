@@ -2,13 +2,35 @@ name: CI
 on:
   push:
     branches: [ master ]
+env:
+  JAVA_VERSION: '25'
+  GRADLE_VERSION: '9.5.0'
+  GRADLE_CACHE_URL: "http://rbcs-proxy"
+  GRADLE_CACHE_PUSH: true
 jobs:
   build:
+    name: Build and Test
     runs-on: woryzen
+    timeout-minutes: 30
+    container:
+      image: gitea.woggioni.net/woggioni/gitea-runner/debian:latest
     steps:
-      - name: Checkout sources
-        uses: actions/checkout@v4
-      - name: Execute Gradle build
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Set up JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'oracle'
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: gradle
+
+      - name: Run Gradle build
+        run: |
+          ./gradlew build --no-daemon
+
+      - name: Publish artifacts
         env:
           PUBLISHER_TOKEN: ${{ secrets.PUBLISHER_TOKEN }}
-        run: ./gradlew publish
+        run: ./gradlew --no-daemon publish
