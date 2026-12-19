@@ -1,0 +1,17 @@
+plugins {
+    id 'java-library'
+    id 'net.woggioni.gradle.envelope'
+}
+
+dependencies {
+    runtimeOnly project(':duplicate-first')
+}
+
+envelopeJar {
+    mainClass = 'envelope.test.duplicate.Main'
+    mainModule = 'envelope.test.duplicate'
+    // a second, different duplicate.jar: same file name, so the same automatic module name
+    extraClasspath = [new File(rootProject.projectDir, 'duplicate-second/build/libs').absolutePath]
+}
+
+envelopeRun.dependsOn ':duplicate-second:jar'

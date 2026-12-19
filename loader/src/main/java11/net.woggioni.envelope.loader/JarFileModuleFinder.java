@@ -221,7 +221,8 @@ public class JarFileModuleFinder implements ModuleFinder {
                   moduleDescriptor = deriveModuleDescriptor(jarFile);
             }
         
-            modules.put(moduleDescriptor.name(),
+            moduleName = moduleDescriptor.name();
+            Map.Entry<ModuleReference, Handler> previous = modules.putIfAbsent(moduleName,
                 new AbstractMap.SimpleEntry<>(new ModuleReference(moduleDescriptor, uri) {
                     @Override
                     public ModuleReader open() throws IOException {
@@ -250,6 +251,11 @@ public class JarFileModuleFinder implements ModuleFinder {
                         };
                     }
             }, new Handler(jarFile)));
+            if(previous != null && !previous.getKey().location().equals(Optional.of(uri))) {
+                // first one wins, like on the module path; the other jar's classes will be missing, so say which one is ignored
+                System.err.printf("WARNING: module '%s' is provided by both %s and %s, only the first one will be used%n",
+                    moduleName, previous.getKey().location().get(), uri);
+            }
         }
         this.modules = Collections.unmodifiableMap(modules);
     }
