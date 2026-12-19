@@ -16,6 +16,8 @@
 
 package net.woggioni.envelope.loader;
 
+import java.io.DataInputStream;
+import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
@@ -58,6 +60,8 @@ class JarFileEntries implements CentralDirectoryVisitor, Iterable<JarEntry> {
 	private static final int RUNTIME_VERSION = javaSpecificationVersion();
 
 	private static final long LOCAL_FILE_HEADER_SIZE = 30;
+
+	private static final int BUFFER_SIZE = 512;
 
 	private static final char SLASH = '/';
 
@@ -338,11 +342,11 @@ class JarFileEntries implements CentralDirectoryVisitor, Iterable<JarEntry> {
 			try (JarInputStream certifiedJarStream = new JarInputStream(this.jarFile.getData().getInputStream())) {
 				java.util.jar.JarEntry certifiedEntry = null;
 				while ((certifiedEntry = certifiedJarStream.getNextJarEntry()) != null) {
-					// Entry must be closed to trigger a read and set entry certificates
-					certifiedJarStream.closeEntry();
-					int index = getEntryIndex(certifiedEntry.getName());
-					if (index != -1) {
-						certifications[index] = JarEntryCertification.from(certifiedEntry);
+					JarEntry relatedEntry = doGetEntry(certifiedEntry.getName(), JarEntry.class, false, null);
+					if (relatedEntry != null) {
+						// Reading the whole entry is needed to verify it and set its certificates
+						assertSameContent(certifiedJarStream, relatedEntry);
+						certifications[relatedEntry.getIndex()] = JarEntryCertification.from(certifiedEntry);
 					}
 				}
 			}
@@ -352,17 +356,40 @@ class JarFileEntries implements CentralDirectoryVisitor, Iterable<JarEntry> {
 		return (certification != null) ? certification : JarEntryCertification.NONE;
 	}
 
-	private int getEntryIndex(CharSequence name) {
-		int hashCode = Bytes.AsciiBytes.hashCode(name);
-		int index = getFirstIndex(hashCode);
-		while (index >= 0 && index < this.size && this.hashCodes[index] == hashCode) {
-			FileHeader candidate = getEntry(index, FileHeader.class, false, null);
-			if (candidate.hasName(name, NO_SUFFIX)) {
-				return index;
+	/**
+	 * Certificates are collected by reading the local file headers in sequence, while
+	 * entries are looked up through the central directory. A crafted archive can have
+	 * the two disagree, so that the certificates of an entry are attributed to content
+	 * that was never signed (CVE-2024-38807). The certificates are trusted only when
+	 * both give the same content.
+	 */
+	private void assertSameContent(InputStream certified, JarEntry relatedEntry) throws IOException {
+		try (DataInputStream expected = new DataInputStream(getInputStream(relatedEntry))) {
+			byte[] certifiedBytes = new byte[BUFFER_SIZE];
+			byte[] expectedBytes = new byte[BUFFER_SIZE];
+			int certifiedLength;
+			while ((certifiedLength = certified.read(certifiedBytes)) != -1) {
+				try {
+					expected.readFully(expectedBytes, 0, certifiedLength);
+				}
+				catch (EOFException ex) {
+					throw contentMismatch(relatedEntry);
+				}
+				for (int i = 0; i < certifiedLength; i++) {
+					if (certifiedBytes[i] != expectedBytes[i]) {
+						throw contentMismatch(relatedEntry);
+					}
+				}
 			}
-			index++;
+			if (expected.read() != -1) {
+				throw contentMismatch(relatedEntry);
+			}
 		}
-		return -1;
+	}
+
+	private IllegalStateException contentMismatch(JarEntry entry) {
+		return new IllegalStateException(
+				"Content mismatch when reading security info for entry '" + entry.getName() + "'");
 	}
 
 	private static void swap(int[] array, int i, int j) {
