@@ -3,7 +3,12 @@ plugins {
     id 'net.woggioni.gradle.envelope'
 }
 
+dependencies {
+    runtimeOnly project(':agent-library')
+}
+
 envelopeJar {
     mainClass = 'envelope.test.jpms.Main'
     mainModule = 'envelope.test.jpms'
+    javaAgent 'envelope.test.agentlib.TestAgent', 'agent-argument'
 }

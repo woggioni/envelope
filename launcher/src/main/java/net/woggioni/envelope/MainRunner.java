@@ -26,6 +26,7 @@ class MainRunner {
         URL[] urls = classpath.stream().map(Launcher::getURL).toArray(URL[]::new);
         try (URLClassLoader cl = new URLClassLoader(urls, ClassLoader.getSystemClassLoader().getParent())) {
             Thread.currentThread().setContextClassLoader(cl);
+            JavaAgentLauncher.startAgents(cl);
             runner.accept(cl.loadClass(mainClassName));
         }
     }

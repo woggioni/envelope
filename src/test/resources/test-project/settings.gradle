@@ -1,2 +1,4 @@
 include 'legacy-executable'
 include 'jpms-executable'
+include 'agent-library'
+include 'agent-executable'

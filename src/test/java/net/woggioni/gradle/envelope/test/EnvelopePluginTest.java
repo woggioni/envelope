@@ -126,7 +126,13 @@ public class EnvelopePluginTest {
 
     @Test
     void jpmsTest() {
+        // the fixture configures a java agent too, so this covers the module mode as well
         invokeGradle(testDir.resolve("test-project"), ":jpms-executable:envelopeRun");
+    }
+
+    @Test
+    void javaAgentTest() {
+        invokeGradle(testDir.resolve("test-project"), ":agent-executable:envelopeRun");
     }
 
     @Test

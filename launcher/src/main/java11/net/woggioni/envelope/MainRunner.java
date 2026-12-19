@@ -51,6 +51,7 @@ class MainRunner {
             URL[] urls = classpath.stream().map(Launcher::getURL).toArray(URL[]::new);
             try (URLClassLoader cl = new URLClassLoader(urls, ClassLoader.getSystemClassLoader().getParent())) {
                 Thread.currentThread().setContextClassLoader(cl);
+                JavaAgentLauncher.startAgents(cl);
                 runner.accept(cl.loadClass(mainClassName));
             }
         } else {
@@ -86,6 +87,7 @@ class MainRunner {
             Module mainModule = layer.findModule(mainModuleName).orElseThrow(
                     () -> new IllegalStateException(String.format("Main module '%s' not found", mainModuleName)));
             Thread.currentThread().setContextClassLoader(mainModule.getClassLoader());
+            JavaAgentLauncher.startAgents(mainModule.getClassLoader());
             Optional<String> mainClassOpt = Optional.ofNullable(mainClassName);
             runner.accept(Optional.ofNullable(mainClassName)
                 .or(() -> mainModule.getDescriptor().mainClass())

@@ -1,0 +1,13 @@
+plugins {
+    id 'java-library'
+    id 'net.woggioni.gradle.envelope'
+}
+
+dependencies {
+    runtimeOnly project(':agent-library')
+}
+
+envelopeJar {
+    mainClass = 'envelope.test.agent.Main'
+    javaAgent 'envelope.test.agentlib.TestAgent', 'agent-argument'
+}
