@@ -4,6 +4,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.SneakyThrows;
 import org.apache.groovy.util.Arrays;
+import org.gradle.testkit.runner.BuildResult;
 import org.gradle.testkit.runner.GradleRunner;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -87,13 +88,15 @@ public class EnvelopePluginTest {
 //        }
 //    }
 
-    void invokeGradle(Path rootProjectDir, String... taskName) {
+    BuildResult invokeGradle(Path rootProjectDir, String... taskName) {
         GradleRunner runner = GradleRunner.create()
                 .withDebug(true)
                 .withProjectDir(rootProjectDir.toFile())
                 .withArguments(Arrays.concat(new String[]{"-s", "--info", "-g", testGradleHomeDir.toString()}, taskName))
                 .withPluginClasspath();
-        System.out.println(runner.build().getOutput());
+        BuildResult result = runner.build();
+        System.out.println(result.getOutput());
+        return result;
     }
 
     private Path testDir;
@@ -150,6 +153,12 @@ public class EnvelopePluginTest {
         Thread.sleep(1500);
         invokeGradle(projectDir, ":legacy-executable:envelopeJar", "--rerun");
         Assertions.assertArrayEquals(firstBuild, Files.readAllBytes(jar));
+    }
+
+    @Test
+    void duplicateModuleNameTest() {
+        BuildResult result = invokeGradle(testDir.resolve("test-project"), ":duplicate-executable:envelopeRun");
+        Assertions.assertTrue(result.getOutput().contains("WARNING: module 'duplicate' is provided by both"), result.getOutput());
     }
 
 }
