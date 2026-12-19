@@ -36,6 +36,7 @@ import org.gradle.util.GradleVersion;
 
 import javax.annotation.Nonnull;
 import javax.inject.Inject;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -354,7 +355,7 @@ public abstract class EnvelopeJarTask extends AbstractArchiveTask {
                     zipEntry = zipEntryFactory.createZipEntry(Constants.JAVA_AGENTS_FILE);
                     zipEntry.setMethod(ZipEntry.DEFLATED);
                     zipOutputStream.putNextEntry(zipEntry);
-                    javaAgents.store(zipOutputStream, null);
+                    zipOutputStream.write(propertiesWithoutComments(javaAgents));
                     zipEntry = zipEntryFactory.createZipEntry(Constants.SYSTEM_PROPERTIES_FILE);
                     zipEntry.setMethod(ZipEntry.DEFLATED);
                     zipOutputStream.putNextEntry(zipEntry);
@@ -362,7 +363,7 @@ public abstract class EnvelopeJarTask extends AbstractArchiveTask {
                     for(Map.Entry<String, String> entry : getSystemProperties().get().entrySet()) {
                         props.setProperty(entry.getKey(), entry.getValue());
                     }
-                    props.store(zipOutputStream, null);
+                    zipOutputStream.write(propertiesWithoutComments(props));
                     zipEntry = zipEntryFactory.createZipEntry(Constants.LIBRARIES_TOC);
                     zipEntry.setMethod(ZipEntry.DEFLATED);
                     zipOutputStream.putNextEntry(zipEntry);
@@ -385,6 +386,21 @@ public abstract class EnvelopeJarTask extends AbstractArchiveTask {
                 }
             }
         };
+    }
+
+    /**
+     * {@link Properties#store} always writes the current date, which would make the archive
+     * non-reproducible. Escaped keys can't start with {@code #}, so every {@code #} line is a comment.
+     */
+    @SneakyThrows
+    private static byte[] propertiesWithoutComments(Properties properties) {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        properties.store(bytes, null);
+        StringBuilder result = new StringBuilder();
+        for(String line : new String(bytes.toByteArray(), StandardCharsets.ISO_8859_1).split("\r?\n")) {
+            if(!line.startsWith("#")) result.append(line).append('\n');
+        }
+        return result.toString().getBytes(StandardCharsets.ISO_8859_1);
     }
 
 

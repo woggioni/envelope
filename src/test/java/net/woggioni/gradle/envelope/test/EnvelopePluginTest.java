@@ -129,4 +129,16 @@ public class EnvelopePluginTest {
         invokeGradle(testDir.resolve("test-project"), ":jpms-executable:envelopeRun");
     }
 
+    @Test
+    void reproducibleJarTest() throws IOException, InterruptedException {
+        Path projectDir = testDir.resolve("test-project");
+        Path jar = projectDir.resolve("legacy-executable/build/libs/legacy-executable-envelope.jar");
+        invokeGradle(projectDir, ":legacy-executable:envelopeJar");
+        byte[] firstBuild = Files.readAllBytes(jar);
+        // the builds must not fall in the same second, otherwise a timestamp with second resolution wouldn't differ
+        Thread.sleep(1500);
+        invokeGradle(projectDir, ":legacy-executable:envelopeJar", "--rerun");
+        Assertions.assertArrayEquals(firstBuild, Files.readAllBytes(jar));
+    }
+
 }
