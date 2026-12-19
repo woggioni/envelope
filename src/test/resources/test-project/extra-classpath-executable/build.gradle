@@ -1,0 +1,21 @@
+plugins {
+    id 'java-library'
+    id 'net.woggioni.gradle.envelope'
+}
+
+// the semicolon in the directory name is what this test is about
+def extraClasspathDir = layout.buildDirectory.dir('plugins;d')
+
+tasks.register('extraClasspath', Sync) {
+    into extraClasspathDir
+    from project(':extra-classpath-library').tasks.named('jar')
+}
+
+envelopeJar {
+    mainClass = 'envelope.test.extraclasspath.Main'
+    extraClasspath.add(extraClasspathDir.map { it.asFile.absolutePath })
+}
+
+envelopeRun {
+    dependsOn 'extraClasspath'
+}
