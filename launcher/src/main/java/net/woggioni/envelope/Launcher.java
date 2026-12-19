@@ -86,6 +86,7 @@ public class Launcher {
                     Map<String, Map<String, Object>> dictMap = createContextMap();
                     return Common.renderTemplate(manifestAttribute, Collections.emptyMap(), dictMap);
                 }).map(extraClasspathString -> {
+                    String separator = "" + EXTRA_CLASSPATH_ENTRY_SEPARATOR;
                     List<String> paths = new ArrayList<>();
                     int cursor = 0;
                     while(true) {
@@ -97,7 +98,8 @@ public class Launcher {
                             extraClasspathString.length()
                         );
                         String classpathEntry = extraClasspathString.substring(cursor, sep < 0 ? extraClasspathString.length() : sep);
-                        paths.add(classpathEntry);
+                        // EnvelopeJarTask escapes the separator inside an entry by doubling it
+                        paths.add(classpathEntry.replace(separator + separator, separator));
                         if(sep < 0) break;
                         cursor = sep + 1;
                     }

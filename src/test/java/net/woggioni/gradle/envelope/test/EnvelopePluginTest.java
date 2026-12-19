@@ -136,6 +136,11 @@ public class EnvelopePluginTest {
     }
 
     @Test
+    void extraClasspathTest() {
+        invokeGradle(testDir.resolve("test-project"), ":extra-classpath-executable:envelopeRun");
+    }
+
+    @Test
     void reproducibleJarTest() throws IOException, InterruptedException {
         Path projectDir = testDir.resolve("test-project");
         Path jar = projectDir.resolve("legacy-executable/build/libs/legacy-executable-envelope.jar");
