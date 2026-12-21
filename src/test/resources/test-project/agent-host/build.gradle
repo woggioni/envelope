@@ -1,0 +1,12 @@
+plugins {
+    id 'java'
+}
+
+// the archive is only the java agent here, the application comes from this project's class path
+tasks.register('runWithAgent', JavaExec) {
+    def archive = project(':agent-executable').tasks.named('envelopeJar').flatMap { it.archiveFile }
+    dependsOn(archive)
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'envelope.test.host.Main'
+    jvmArgs("-javaagent:${archive.get().asFile}")
+}

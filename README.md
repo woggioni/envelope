@@ -86,6 +86,19 @@ All the java agents will be invoked before the application startup.
 
 Java agents configured in this way will always run together with the application and cannot be disabled.
 
+The generated JAR file is a Java agent itself, so it can also be passed to the JVM with `-javaagent`,
+either together with the application that it contains
+
+```bash
+java -javaagent:my-app-envelope.jar -jar my-app-envelope.jar
+```
+
+or as the agent of another application
+
+```bash
+java -javaagent:my-app-envelope.jar -cp my-app.jar my.main.Class
+```
+
 ### Example
 
 ```groovy
@@ -113,6 +126,9 @@ envelopeJar {
 The assembled envelope jar requires and Java >= 8 to run, if only `mainClass` is specified,
 if both `mainModule` and `mainClass` are specified the generated jar file will (try to) run in classpath mode on Java 8
 and in JPMS mode on Java > 8.
+
+- When the envelope JAR file is used as the java agent of another application, the java agents are loaded
+by a class loader of their own, so the classes of that application can't see the agents' classes
 
 - When running in JPMS mode (when the `mainModule` property is set), command line arguments like
 `--add-opens`, `--add-exports`, `--add-reads` won't work as JPMS is initialized after application startup

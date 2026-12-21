@@ -139,6 +139,24 @@ public class EnvelopePluginTest {
     }
 
     @Test
+    void premainTest() {
+        // the archive is given to the JVM as -javaagent too
+        invokeGradle(testDir.resolve("test-project"), ":agent-executable:envelopeRunWithAgent");
+    }
+
+    @Test
+    void premainOnceTest() {
+        // the archive is given twice, under two different names
+        invokeGradle(testDir.resolve("test-project"), ":agent-executable:envelopeRunWithAgentCopy");
+    }
+
+    @Test
+    void standaloneAgentTest() {
+        // the archive is only the agent of another application
+        invokeGradle(testDir.resolve("test-project"), ":agent-host:runWithAgent");
+    }
+
+    @Test
     void extraClasspathTest() {
         invokeGradle(testDir.resolve("test-project"), ":extra-classpath-executable:envelopeRun");
     }

@@ -40,7 +40,7 @@ public class Launcher {
     }
 
     @SneakyThrows
-    private static JarFile findCurrentJar() {
+    static JarFile findCurrentJar() {
         String launcherClassName = Launcher.class.getName();
         URL url = Launcher.class.getClassLoader().getResource(launcherClassName.replace('.', '/') + ".class");
         if (url == null || !"jar".equals(url.getProtocol()))
@@ -157,27 +157,7 @@ public class Launcher {
             () -> System.getProperty(Constants.JvmProperties.MAIN_MODULE),
             () -> mainAttributes.getValue(Constants.ManifestAttributes.MAIN_MODULE)
         ).orElse(null);
-        StringBuilder sb = new StringBuilder();
-        List<JarFile> classpath = new ArrayList<>();
-        URL libraryTocResource = Launcher.class.getClassLoader().getResource(Constants.LIBRARIES_TOC);
-        if(libraryTocResource == null) throw new RuntimeException(
-                Constants.LIBRARIES_TOC + " not found");
-        try(Reader reader = new InputStreamReader(libraryTocResource.openStream())) {
-            while(true) {
-                int c = reader.read();
-                boolean entryEnd = c == '/' || c < 0;
-                if(entryEnd) {
-                    String entryName = Constants.LIBRARIES_FOLDER + '/' + sb;
-                    JarEntry entry = currentJar.getJarEntry(entryName);
-                    classpath.add(currentJar.getNestedJarFile(entry));
-                    sb.setLength(0);
-                    if(c < 0) break;
-                }
-                else sb.append((char) c);
-            }
-        }
-
-        getExtraClasspath(mainAttributes).forEach(classpath::add);
+        List<JarFile> classpath = openClasspath(currentJar);
         Consumer<Class<?>> runner = new Consumer<Class<?>>() {
             @Override
             @SneakyThrows
@@ -202,5 +182,31 @@ public class Launcher {
                 classpath,
                 runner);
 
+    }
+
+    @SneakyThrows
+    static List<JarFile> openClasspath(JarFile currentJar) {
+        StringBuilder sb = new StringBuilder();
+        List<JarFile> classpath = new ArrayList<>();
+        URL libraryTocResource = Launcher.class.getClassLoader().getResource(Constants.LIBRARIES_TOC);
+        if(libraryTocResource == null) throw new RuntimeException(
+                Constants.LIBRARIES_TOC + " not found");
+        try(Reader reader = new InputStreamReader(libraryTocResource.openStream())) {
+            while(true) {
+                int c = reader.read();
+                boolean entryEnd = c == '/' || c < 0;
+                if(entryEnd) {
+                    String entryName = Constants.LIBRARIES_FOLDER + '/' + sb;
+                    JarEntry entry = currentJar.getJarEntry(entryName);
+                    classpath.add(currentJar.getNestedJarFile(entry));
+                    sb.setLength(0);
+                    if(c < 0) break;
+                }
+                else sb.append((char) c);
+            }
+        }
+
+        getExtraClasspath(currentJar.getManifest().getMainAttributes()).forEach(classpath::add);
+        return classpath;
     }
 }

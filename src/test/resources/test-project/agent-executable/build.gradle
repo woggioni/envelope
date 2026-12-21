@@ -11,3 +11,21 @@ envelopeJar {
     mainClass = 'envelope.test.agent.Main'
     javaAgent 'envelope.test.agentlib.TestAgent', 'agent-argument'
 }
+
+def archive = tasks.named('envelopeJar').flatMap { it.archiveFile }
+
+// the archive is passed to -javaagent as well, so that the JVM invokes premain before the launcher
+tasks.register('envelopeRunWithAgent', JavaExec) {
+    dependsOn(archive)
+    classpath(archive)
+    jvmArgs("-javaagent:${archive.get().asFile}")
+}
+
+// the archive given to -javaagent under another name, that puts its agent list on the class path twice
+tasks.register('envelopeRunWithAgentCopy', JavaExec) {
+    def copy = layout.buildDirectory.file('agent-copy.jar')
+    dependsOn(archive)
+    classpath(archive)
+    doFirst { copy.get().asFile.bytes = archive.get().asFile.bytes }
+    jvmArgs("-javaagent:${copy.get().asFile}")
+}
